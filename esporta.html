@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Esporta carichi</title>
+<style>
+  body { font: 18px -apple-system, system-ui, sans-serif; margin: 24px; color: #111; }
+  button { display: block; width: 100%; font-size: 20px; padding: 16px; margin: 12px 0; border-radius: 10px; border: 1px solid #888; background: #f2f2f2; color: #111; }
+</style>
+</head>
+<body>
+<h1>Esporta carichi</h1>
+<p id="stato">Lettura in corso...</p>
+<button id="salva">Salva file</button>
+<button id="copia">Copia</button>
+<script>
+  var dati = {};
+  for (var i = 0; i < localStorage.length; i++) {
+    var k = localStorage.key(i);
+    dati[k] = localStorage.getItem(k);
+  }
+  var n = Object.keys(dati).filter(function (k) { return /^(h_)?w\d+_/.test(k); }).length;
+  var testo = JSON.stringify({ esportato: new Date().toISOString(), dati: dati });
+  var stato = document.getElementById('stato');
+  stato.textContent = n
+    ? n + ' valori trovati.'
+    : 'Nessun valore trovato. Apri questa pagina in Brave, nella stessa scheda normale (non privata) dove segnavi i carichi.';
+
+  document.getElementById('salva').onclick = function () {
+    var f = new File([testo], 'scheda-carichi.json', { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f] }).catch(function (e) {
+        if (e.name !== 'AbortError') stato.textContent = 'Errore: ' + e.message;
+      });
+    } else {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(f);
+      a.download = f.name;
+      a.click();
+    }
+  };
+
+  document.getElementById('copia').onclick = function () {
+    navigator.clipboard.writeText(testo).then(
+      function () { stato.textContent = n + ' valori copiati.'; },
+      function (e) { stato.textContent = 'Errore: ' + e.message; }
+    );
+  };
+</script>
+</body>
+</html>
